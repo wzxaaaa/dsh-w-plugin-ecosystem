@@ -282,8 +282,17 @@ let PersonaManagerGateway = (() => {
           let result = rendered.persona === null ? assembled : rewritePersonaAssembly(assembled, personaBody(rendered.persona))
           if (rendered.persona !== null) result = { ...result, sections: result.sections.map(section =>
             ['deployment:persona-prefix', 'deployment:persona'].includes(section.name) ? { ...section, interpolate: false } : section) }
-          if (rendered.suffix) result = { ...result, sections: [...result.sections,
-            { name: 'dsh-w-persona:style', text: personaStyle(rendered.suffix), interpolate: false }] }
+          // Harness 0.3 persists order and tracks changes by section name.
+          // Keep an empty contribution so clearing the style revokes earlier text.
+          if (rendered.suffix || context.session) {
+            const suffixOrder = result.sections.find(section => section.name === 'deployment:persona-suffix')?.order
+            result = { ...result, sections: [...result.sections, {
+              name: 'dsh-w-persona:style',
+              order: Number.isFinite(suffixOrder) ? suffixOrder + 1 : 10201,
+              text: rendered.suffix ? personaStyle(rendered.suffix) : '',
+              interpolate: false,
+            }] }
+          }
           return result
         } catch (error) {
           self._injectionStatus = { state: 'error', message: String(error.message ?? error), at: new Date().toISOString() }

@@ -146,3 +146,18 @@ test('legacy unsupported variables remain editable and assembly failures are rep
   await host.saveConfiguration('{{unknown}}', {}, { textMode: 'plain' })
   assert.match((await request('one')).outgoing.messages[0].content[0].text, /\{\{unknown\}\}/)
 })
+
+test('0.3 system events preserve finite orders and explicitly clear previous style', async t => {
+  const { host, listeners } = await harness(t)
+  const input = { sections: [{ name: 'deployment:persona-suffix', text: 'Host', order: 12000 }], variables: {} }
+  for (const suffix of ['Warm', '']) {
+    await host.saveConfiguration('Whale', {}, { suffix })
+    const result = await listeners.get('system-prompt/assemble')(input, { agent: { id: 'one' }, session: {} }, async () => input)
+    const style = result.sections.at(-1)
+    assert.equal(style.name, 'dsh-w-persona:style')
+    assert.ok(Number.isFinite(style.order) && style.order > 12000)
+    assert.equal(style.text.includes('Warm'), !!suffix)
+    const sections = result.sections.map(({ name, order }, contentIndex) => ({ name, order, contentIndex, state: 'active' }))
+    assert.deepEqual(JSON.parse(JSON.stringify(sections)), sections)
+  }
+})

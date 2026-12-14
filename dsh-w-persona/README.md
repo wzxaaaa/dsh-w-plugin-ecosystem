@@ -1,5 +1,9 @@
 # dsh-w-persona
 
+## 0.4.1 兼容 Harness 0.3.0-rc.2
+
+修复填写角色名、用户称呼或行为约束后，发送消息出现 `system/message carries non-JSON-serializable data` 的问题。新版按段保存提示词，插件现在为行为约束提供排序值，清空时同步撤销旧约束，并保留增量更新中的文本块和索引。升级后重启桌面端即可重试原对话。
+
 ## 0.4.0 人设注入更新
 
 - **同步切换**：正文、角色名、用户称呼、行为约束和两轮示例使用同一份配置。默认“当前及新对话”在下一次模型请求同步更新；“仅新对话”保留本次运行中已有会话捕获的完整配置。正在生成的请求不受影响。会话快照仅保存在内存，重启后按当前配置重新捕获。
@@ -48,7 +52,7 @@ DeepSeek Harness 人设（人格）管理插件：在「设置」左侧 **Agent�
 
 ```powershell
 pnpm pack
-node "<桌面版安装目录>\DeepSeek-Harness-Desktop\resources\runtime\node_modules\@deepseek-ai\dsh\lib\bin.js" plugin --profile web add ./dsh-w-persona-0.4.0.tgz
+node "<桌面版安装目录>\DeepSeek-Harness-Desktop\resources\runtime\node_modules\@deepseek-ai\dsh\lib\bin.js" plugin --profile web add ./dsh-w-persona-0.4.1.tgz
 ```
 
 重启桌面版（或 `dsh web`）后，设置 → 左侧「人设」即可使用。

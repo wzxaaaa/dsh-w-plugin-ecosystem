@@ -1,6 +1,6 @@
 {
   "name": "dsh-w-persona",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "DeepSeek Harness persona manager with synchronized templates, role variables, behavior rules and request injection diagnostics.",
   "type": "module",
   "main": "index.js",

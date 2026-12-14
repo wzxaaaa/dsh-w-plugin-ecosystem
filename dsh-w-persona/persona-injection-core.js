@@ -73,6 +73,35 @@ export function enforceRequestPersona(messages, rendered, originalPrefix) {
   for (let i = 0; i < messages.length; i++) if (messages[i].role === 'system') index = i
   if (index < 0) throw new Error('人设未注入：请求缺少 System 消息，请检查当前模型适配器。')
   const message = messages[index]
+  // 0.3 sends named deltas. An unrelated update does not replace the persona.
+  // Never flatten these blocks: source.sections indexes individual content blocks.
+  if (Array.isArray(message.source?.sections)) {
+    const active = new Map()
+    for (const item of messages) {
+      if (item.role !== 'system') continue
+      if (item.source?.reset || !Array.isArray(item.source?.sections)) active.clear()
+      for (const section of item.source?.sections ?? []) {
+        if (section.state === 'retired') active.delete(section.name)
+        else active.set(section.name, item.content[section.contentIndex]?.text)
+      }
+    }
+    const values = [...active.values()]
+    const missingBody = body && !values.includes(body)
+    const missingStyle = style && !values.includes(style)
+    if (!missingBody && !missingStyle) return { messages, route: 'assembly', matched: true }
+    const complete = message.source.complete === true
+    const section = message.source.sections.find(s => s.state === 'active' && ['deployment:persona-prefix', 'deployment:persona'].includes(s.name))
+    const target = section?.contentIndex ?? message.content.length - 1
+    const content = message.content.slice()
+    const block = content[target]
+    const keep = complete && missingBody && block?.text === originalPrefix?.trim() ? '' : block?.text
+    const text = [keep, missingBody && body, missingStyle && style].filter(Boolean).join('\n\n')
+    if (block) content[target] = { ...block, text }
+    else content.push({ type: 'text', text })
+    const next = messages.slice()
+    next[index] = { ...message, content }
+    return { messages: next, route: complete ? 'complete-fallback' : 'request-fallback', matched: true }
+  }
   if (message.content.some(block => block.type !== 'text')) throw new Error('人设未注入：System 包含不支持的非文本内容。')
   const text = message.content.map(block => block.text).join('')
   if ((!body || text.includes(body)) && (!style || text.includes(style))) return { messages, route: 'assembly', matched: true }

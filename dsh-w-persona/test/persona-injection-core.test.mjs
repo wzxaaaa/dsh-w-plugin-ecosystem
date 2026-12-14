@@ -87,3 +87,20 @@ test('templates roundtrip settings and legacy templates acquire compatible defau
   const legacy = savePersonaTemplate(null, { name: 'Old', persona: 'Old' }, { id: 'old', now: 'now' })
   assert.deepEqual(legacy.template.settings, normalizePersonaSettings())
 })
+
+test('0.3 incremental style and tool changes preserve prior persona and block indices', () => {
+  const rendered = renderConfiguration(config(), vars)
+  const section = (name, text) => ({
+    role: 'system', content: [{ type: 'text', text: 'notice' }, { type: 'text', text }],
+    source: { kind: 'system-prompt', sections: [{ name, state: 'active', order: 1, contentIndex: 1, noticeIndex: [0] }] },
+  })
+  const history = [section('deployment:persona-prefix', personaBody(rendered.persona)),
+    section('dsh-w-persona:style', personaStyle(rendered.suffix)), section('tool:test', 'new tool guidance')]
+  assert.equal(enforceRequestPersona(history, rendered).messages, history)
+  const fixed = section('deployment:persona-prefix', 'Fixed')
+  fixed.source.complete = fixed.source.reset = true
+  const result = enforceRequestPersona([...history, fixed], rendered, 'Fixed').messages.at(-1)
+  assert.equal(result.content[0].text, 'notice')
+  assert.match(result.content[1].text, /Whale/)
+  assert.equal(fixed.content[1].text, 'Fixed')
+})
